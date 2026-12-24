@@ -12,7 +12,7 @@ tráfico animado y siete encuadres listos para renderizar.
 | ![Distrito acuático](renders/CAM_6_Distrito_Acuatico.jpg) | ![Industrial](renders/CAM_7_Industrial.jpg) |
 
 **Cifras de la versión `alta`:** 22 927 edificios (7 141 en el núcleo y el resto en la periferia), 64 millones de caras en escena
-a partir de 2,3 millones únicas, 124 000 instancias, 35 arquetipos de edificio con 3 niveles de detalle, 67 materiales.
+a partir de 2,2 millones únicas, 124 000 instancias, 35 arquetipos de edificio con 3 niveles de detalle, 67 materiales.
 Se construye en unos 30 segundos.
 
 ## Abrirla
@@ -29,6 +29,15 @@ Pulsa espacio para ver moverse vehículos, trenes, barcos, drones y anuncios.
 blender -b -P construir_ciudad.py -- --calidad alta --guardar megaciudad.blend --empaquetar
 blender -b -P construir_ciudad.py -- --calidad alta --render todas          # las 7 cámaras
 blender -b -P construir_ciudad.py -- --calidad cine --render CAM_1          # una sola, a 4K
+```
+
+Las imágenes de arriba se hicieron con `--calidad alta --muestras 48`: unos 6 minutos cada una en 4 núcleos de CPU.
+Sin `--muestras`, la calidad `alta` usa 192 y tarda bastante más.
+
+Para renderizar el vuelo completo (720 fotogramas; conviene una GPU):
+
+```bash
+blender -b megaciudad.blend --python-expr "import bpy; bpy.context.scene.camera = bpy.data.objects['CAM_8_Vuelo']" -o //vuelo/ -a
 ```
 
 También funciona sin Blender instalado: `pip install bpy==5.2.6` (Python 3.13) y `python construir_ciudad.py --calidad media ...`
@@ -51,7 +60,7 @@ También funciona sin Blender instalado: `pip install bpy==5.2.6` (Python 3.13) 
 | `CAM_5_Aerea` | picado desde 1 850 m |
 | `CAM_6_Distrito_Acuatico` | a ras de río, entre medusas holográficas |
 | `CAM_7_Industrial` | refinerías y torres de refrigeración |
-| `CAM_8_Vuelo` | recorrido animado de 30 s (fotogramas 1-720) |
+| `CAM_8_Vuelo` | recorrido animado de 30 s (fotogramas 1-720): río, avenida central y vuelta al centro |
 
 ## Cómo está organizado
 

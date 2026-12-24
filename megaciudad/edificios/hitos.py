@@ -80,6 +80,28 @@ def catedral(lod=0):
                 t = girar(np.array([w * .16, 0]), a)
                 b, e = z0 + h1 * zz, h1 * .17
                 k.cuad((*(p - t), b), (*(p + t), b), (*(p + t), b + e), (*(p - t), b + e), "neon_ambar" if zz < .3 else "vidrio_naranja")
+        # relieve gótico: contrafuertes, impostas, tracería y florones de la flecha
+        for c in range(4):
+            a = c * math.pi / 2
+            n, t = girar(np.array([0, -1.0]), a), girar(np.array([1.0, 0]), a)
+            cara = np.array([x, y]) + n * w / 2
+            for s in (-.5, -.27, .27, .5):
+                p = cara + t * w * s
+                k.vigas([(*p, z0)], [(*p, z0 + h1 * (1.0 if abs(s) > .3 else .93))], w * .07, w * .07, (*n, 0), mo, tapas=True)
+            for zz in (.15, .41, .67, .93):
+                k.vigas([(*(cara - t * w * .53), z0 + h1 * zz)], [(*(cara + t * w * .53), z0 + h1 * zz)], w * .05, w * .10, (*n, 0), mo, tapas=True)
+            for zz in (.18, .45, .72):          # arco apuntado y parteluz de cada vano
+                b, e = z0 + h1 * zz, h1 * .17
+                q = [(*(cara + t * w * u), b + e * v) for u, v in ((-.19, 0), (-.19, .8), (0, 1.32), (.19, .8), (.19, 0))]
+                k.vigas(q[:-1], q[1:], w * .035, w * .06, (*n, 0), mo, tapas=True)
+                k.vigas([q[0]], [q[4]], w * .04, w * .09, (*n, 0), mo, tapas=True)
+                k.vigas([(*cara, b)], [(*cara, b + e * 1.25)], w * .02, w * .05, (*n, 0), mo)
+        base, punta = chaflan(w * 1.06, w * 1.06, w * .22, x, y), chaflan(w * .05, w * .05, .01, x, y)
+        for i in range(8):
+            f = np.linspace(.05, .94, 13)
+            pp = [(*(base[i] * (1 - q) + punta[i] * q), z0 + h1 + h2 * q) for q in f]
+            k.vigas(pp[:-1], pp[1:], w * .025, w * .03, (*(base[i] - [x, y]) / np.linalg.norm(base[i] - [x, y]), 0), mo)
+            k.cajas(pp, [(w * .055 * (1.15 - q),) * 3 for q in f], mo)
         k.cajas([[x, y, z0 + h1 + h2 - .5]], (.35, .35, 5), "metal_sucio")
         k.cajas([[x, y, z0 + h1 + h2 + 2.6]], (2.2, .35, .4), "metal_sucio", base=True)
 
@@ -97,7 +119,16 @@ def catedral(lod=0):
     k.loft([con_z(rect(W, L, 0, 4), 0), con_z(rect(W, L, 0, 4), 32), con_z(rect(.4, L, 0, 4), 45)], m)
     k.loft([con_z(rect(12, 4, 0, -L / 2 + 2), 0), con_z(rect(12, 4, 0, -L / 2 + 2), 36), con_z(rect(.4, 4, 0, -L / 2 + 2), 46)], mo)
     y = -L / 2 - .15
-    k.cuad((-3, y, 0), (3, y, 0), (3, y, 9), (-3, y, 9), "neon_ambar")
+    k.cuad((-3, y, 0), (3, y, 0), (3, y, 9), (-3, y, 9), "vidrio_naranja")
+    for i, w in enumerate((3.2, 3.9, 4.6)):     # portada: arquivoltas apuntadas y gablete
+        q = [(u * w, y - .3 * i, v) for u, v in ((-1, 0), (-1, 8 + i * .5), (-.55, 11.5 + i * .8), (0, 13.5 + i), (.55, 11.5 + i * .8), (1, 8 + i * .5), (1, 0))]
+        k.vigas(q[:-1], q[1:], .55, .55 + .3 * (2 - i), (0, -1, 0), mo, tapas=True)
+    k.vigas([(-5.6, y - .8, 11), (0, y - .8, 19)], [(0, y - .8, 19), (5.6, y - .8, 11)], .5, .6, (0, -1, 0), mo, tapas=True)
+    k.cajas([(q * .95 - 5.7, y - .5, 33.2) for q in range(13)], (.35, .5, 3.0), mo)       # galería de los reyes
+    k.vigas([(-6, y, 33), (-6, y, 36.4)], [(6, y, 33), (6, y, 36.4)], .5, .9, (0, -1, 0), mo, tapas=True)
+    t = np.linspace(0, 2 * math.pi, 25)
+    q = [(math.cos(v) * 4.9, y, 24 + math.sin(v) * 4.9) for v in t]
+    k.vigas(q[:-1], q[1:], .7, .7, (0, -1, 0), mo)
     a = np.arange(24) / 24 * 2 * math.pi         # rosetón
     for r, c in ((4.4, "neon_violeta"), (3.0, "neon_magenta"), (1.5, "neon_ambar")):
         an = np.column_stack([np.cos(a) * r, np.full(24, y - .05 * (5 - r)), 24 + np.sin(a) * r])

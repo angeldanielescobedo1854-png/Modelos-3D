@@ -354,7 +354,7 @@ def _carroceria(a, nombre, m):
                           (.82, (.30, .16, .02)), (.92, (.30, .32, .35))], "CONSTANT")
     else:
         c = (.35, .38, .42) if nombre == "carroceria_clara" else (.03, .035, .06)
-    salida(a, a.bsdf(Base_Color=c, Roughness=.28, Metallic=.7, Coat_Weight=1.0, Coat_Roughness=.05), m, c)
+    salida(a, a.bsdf(Base_Color=c, Roughness=.28, Metallic=.7, Coat_Weight=1.0, Coat_Roughness=.05), m, c, rebote=.40)
 
 
 @registra("cristal")
@@ -367,12 +367,12 @@ def _ropa(a, nombre, m):
     rnd = a.nodo("ShaderNodeObjectInfo").outputs["Random"]
     c = a.rampa(rnd, [(0, (.012, .013, .018)), (.35, (.018, .021, .03)), (.6, (.032, .010, .015)), (.75, (.010, .026, .032)),
                       (.88, (.042, .038, .030)), (.95, (.060, .025, .006))], "CONSTANT")
-    salida(a, a.bsdf(Base_Color=c, Roughness=.55, Specular_IOR_Level=.4), m, c)
+    salida(a, a.bsdf(Base_Color=c, Roughness=.42, Specular_IOR_Level=.5, Sheen_Weight=.3), m, c, rebote=.30)
 
 
 @registra("piel")
 def _piel(a, nombre, m):
-    salida(a, a.bsdf(Base_Color=(.30, .17, .11), Roughness=.5), m, (.30, .17, .11))
+    salida(a, a.bsdf(Base_Color=(.30, .17, .11), Roughness=.5), m, (.30, .17, .11), rebote=.35)
 
 
 @registra("follaje")

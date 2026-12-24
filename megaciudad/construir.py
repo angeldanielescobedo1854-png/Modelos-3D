@@ -5,6 +5,7 @@ import time
 
 import bpy
 import numpy as np
+from mathutils import Vector
 
 from . import config as C
 from .edificios import catalogo, hitos
@@ -136,7 +137,17 @@ def _hitos(cols, rv, edif):
     hitos.aguja_nexo().a_objeto("Aguja_Nexo", c, (x, y, .2))
     x, y, _ = rv["catedral"]
     ob = hitos.catedral().a_objeto("Catedral", c, (x, y, .1))
-    ob.rotation_euler[2] = giro(-1214, -78)
+    ob.rotation_euler[2] = g = giro(-1214, -78)
+    # proyectores arquitectónicos al pie de la fachada y en los flancos
+    for i, (dx, dy, tx, ty, tz_, luz, w) in enumerate(((-17, -58, -11, -31, 48, (.62, .16, 1.0), 5.5e5), (17, -58, 11, -31, 48, (.62, .16, 1.0), 5.5e5), (0, -52, 0, -31, 30, (1.0, .22, .55), 2.2e5),
+                                                       (-46, -20, -14, 0, 34, (.08, .62, 1.0), 3.2e5), (46, -20, 14, 0, 34, (.08, .62, 1.0), 3.2e5))):
+        L = bpy.data.lights.new(f"Proyector_Catedral_{i}", "SPOT")
+        L.color, L.energy, L.spot_size, L.spot_blend, L.shadow_soft_size = luz, w, 1.05, .6, .5
+        p = bpy.data.objects.new(L.name, L)
+        rot = lambda a, b: (x + a * math.cos(g) - b * math.sin(g), y + a * math.sin(g) + b * math.cos(g))
+        p.location = (*rot(dx, dy), 2.5)
+        p.rotation_euler = (Vector((*rot(tx, ty), tz_)) - p.location).to_track_quat("-Z", "Y").to_euler()
+        cols["07_Luces"].objects.link(p)
     x, y, _ = rv["nudo"]
     hitos.nudo(27, 48).a_objeto("Nudo_Helicoidal", c, (x, y, 0))
     ob = hitos.panel_cenital().a_objeto("Panel_Cenital", c, (84, -131, 590))
@@ -228,7 +239,7 @@ def _trafico(tz, bib, col, carr, vagones, f):
         for z in (17, 27, 39):
             P = vias.polilinea(0, a, -900, 700, z, 20, s * (5 + z * .12))
             t = np.arange(len(P)) * 20 - 900
-            P[:, 2] += 115 * np.clip(1 - np.abs(t + 60) / 150, 0, 1) ** 1.3
+            P[:, 2] += 105 * np.cos(np.clip((t + 60) / 420, -1, 1) * math.pi / 2) ** 2
             bajo.append(P if s > 0 else P[::-1])
     T = trafico
     T("Trafico_Bajo", bajo, bib["autos"], col, 150, 16, 1.5, 2, (1.0, 1.15), 14)

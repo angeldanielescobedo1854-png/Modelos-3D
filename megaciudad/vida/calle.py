@@ -12,28 +12,29 @@ def persona(tipo=0):
     ab = tipo in (1, 3)
     paso = [.10, .22, .02, .20, .0, .16][tipo % 6]
     for s in (-1, 1):       # piernas y botas
-        k.tubo([(s * .10, s * paso, .06), (s * .10, s * paso * .55, .46), (s * .09, 0, .92)], [.065, .075, .10], "ropa", 6)
+        k.tubo([(s * .10, s * paso, .06), (s * .10, s * paso * .55, .46), (s * .09, 0, .92)], [.065, .075, .10], "ropa", 10)
         k.cajas([[s * .10, s * paso - .05, 0]], (.11, .28, .10), "goma")
     an = [(.17, .12, .80), (.21, .14, .95), (.19, .13, 1.12), (.23, .14, 1.36), (.16, .10, 1.48), (.06, .06, 1.53)]
     if ab:                  # abrigo largo
-        an = [(.27, .22, .42), (.24, .18, .75)] + an[1:]
-    a = np.arange(8) / 8 * 2 * math.pi
-    k.loft([np.column_stack([np.cos(a) * w, np.sin(a) * d, a * 0 + z]) for w, d, z in an], "ropa", tapa="ropa", suave=True)
+        an = [(.29, .24, .40), (.25, .20, .62), (.215, .165, .85)] + an[1:]
+    a = np.arange(20) / 20 * 2 * math.pi
+    pliegue = lambda z: 1 + (.075 * np.cos(a * 5 + tipo) * max(0, 1.0 - z) if ab else 0)     # caída de la tela
+    k.loft([np.column_stack([np.cos(a) * w * pliegue(z), np.sin(a) * d * pliegue(z), a * 0 + z]) for w, d, z in an], "ropa", tapa="ropa", suave=True)
     br = {0: (.12, .9), 1: (-.10, .95), 2: (.22, 1.15), 3: (.05, .92), 4: (.25, 1.2), 5: (-.14, .93)}[tipo % 6]
     for s in (-1, 1):
         alto = tipo in (2, 3) and s > 0     # brazo que sostiene el paraguas
         m = [(s * .22, 0, 1.40), (s * .28, -.05 if not alto else -.12, 1.15), (s * .20, -.22, 1.22)] if alto else [(s * .23, 0, 1.40), (s * .28, .02, 1.14), (s * .26, br[0] * s, br[1])]
-        k.tubo(m, [.06, .05, .04], "ropa", 5)
+        k.tubo(m, [.06, .05, .04], "ropa", 9)
     k.esfera((0, -.01, 1.65), .105, "piel" if tipo not in (4, 1) else "ropa", 10, achat=1.2)
     if tipo in (4, 1):      # capucha
-        k.revolucion([(.16, 1.48), (.155, 1.62), (.12, 1.76), (.02, 1.81)], "ropa", 8, (0, .02, 0))
+        k.revolucion([(.16, 1.48), (.155, 1.62), (.12, 1.76), (.02, 1.81)], "ropa", 16, (0, .02, 0))
         k.cajas([[0, -.125, 1.60]], (.12, .03, .035), "neon_cian", base=True)
     else:
-        k.esfera((0, .025, 1.69), .115, "ropa", 8, mitad=True)
+        k.esfera((0, .025, 1.69), .115, "ropa", 14, mitad=True)
     if tipo in (2, 3):      # paraguas translúcido con aro de luz
         c = (.14, -.16)
         k.cajas([[*c, 1.18]], (.018, .018, .95), "metal_pulido")
-        k.revolucion([(.62, 1.93), (.52, 2.03), (.30, 2.12), (.02, 2.16)], "goma" if tipo == 2 else "holo_cian", 10, (*c, 0), suave=True)
+        k.revolucion([(.62, 1.93), (.52, 2.03), (.30, 2.12), (.02, 2.16)], "goma" if tipo == 2 else "holo_cian", 16, (*c, 0), suave=True)
         k.toro((*c, 1.93), .62, .014, "neon_blanco" if tipo == 3 else "metal_pulido", 14, 4)
     if tipo == 5:
         k.cajas([[0, .19, 1.0]], (.30, .16, .42), "chapa_roja", base=True)

@@ -11,11 +11,11 @@ def medusa(mat="holo_cian", semilla=1):
     """Medusa de 1 m de radio (referencia 3): campana, velo y tentáculos."""
     k = Kit()
     R = random.Random(semilla)
-    t = np.linspace(0, 1, 14)
+    t = np.linspace(0, 1, 34)
     ext = [(math.sin(q * math.pi * .56) * 1.0, math.cos(q * math.pi * .56) * .92) for q in t]
-    k.revolucion(ext[::-1], mat, 28)
-    k.revolucion([(r * .72, z * .74 - .02) for r, z in ext][::-1], mat, 24)
-    n = 32          # borde ondulado
+    k.revolucion(ext[::-1], mat, 96)
+    k.revolucion([(r * .72, z * .74 - .02) for r, z in ext][::-1], mat, 72)
+    n = 96          # borde ondulado
     a = np.arange(n) / n * 2 * math.pi
     r0, z0 = ext[-1]
     A = [np.column_stack([np.cos(a) * r0 * e, np.sin(a) * r0 * e, z0 - d + np.sin(a * 8) * .05 * e]) for e, d in ((1, 0), (.96, .14), (.86, .24))]
@@ -23,12 +23,12 @@ def medusa(mat="holo_cian", semilla=1):
     for i in range(16):     # tentáculos finos
         a0, L = i / 16 * 2 * math.pi, R.uniform(1.6, 3.4)
         f, g = R.uniform(0, 6), R.uniform(.08, .22)
-        s = np.linspace(0, 1, 13)
+        s = np.linspace(0, 1, 34)
         P = np.column_stack([np.cos(a0) * .86 * (1 - .35 * s) + np.sin(s * 7 + f) * g * s, np.sin(a0) * .86 * (1 - .35 * s) + np.cos(s * 6 + f) * g * s, z0 - .2 - s * L])
-        k.tubo(P, .018 * (1 - s * .7), mat, 4)
+        k.tubo(P, .018 * (1 - s * .7), mat, 6)
     for i in range(6):      # brazos orales: cintas onduladas
         a0 = i / 6 * 2 * math.pi + .3
-        s = np.linspace(0, 1, 15)
+        s = np.linspace(0, 1, 44)
         L = R.uniform(1.6, 2.5)
         c = np.column_stack([np.cos(a0) * .24 * (1 + s * .5) + np.sin(s * 9 + i) * .10, np.sin(a0) * .24 * (1 + s * .5) + np.cos(s * 8 + i) * .10, .25 - s * L])
         w = .16 * np.sin(np.clip(s * 1.1 + .15, 0, 1) * math.pi)[:, None] + .015

@@ -11,8 +11,8 @@ tráfico animado y siete encuadres listos para renderizar.
 | ![Entre rascacielos](renders/CAM_4_Entre_Rascacielos.jpg) | ![Aérea](renders/CAM_5_Aerea.jpg) |
 | ![Distrito acuático](renders/CAM_6_Distrito_Acuatico.jpg) | ![Industrial](renders/CAM_7_Industrial.jpg) |
 
-**Cifras de la versión `alta`:** 22 927 edificios (7 141 en el núcleo y el resto en la periferia), 58 millones de caras en escena
-a partir de 2,2 millones únicas, 124 000 instancias, 35 arquetipos de edificio con 3 niveles de detalle, 64 materiales.
+**Cifras de la versión `alta`:** 22 927 edificios (7 141 en el núcleo y el resto en la periferia), 64 millones de caras en escena
+a partir de 2,3 millones únicas, 124 000 instancias, 35 arquetipos de edificio con 3 niveles de detalle, 67 materiales.
 Se construye en unos 30 segundos.
 
 ## Abrirla

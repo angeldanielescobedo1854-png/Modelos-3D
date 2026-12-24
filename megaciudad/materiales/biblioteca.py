@@ -326,6 +326,41 @@ def _haz(a, nombre, m):
     aditivo(a, c, a.mul(a.mul(a.m("POWER", a.sat(a.resta(1.0, v)), 1.7), nuc), a.mul(hum, k)), m)
 
 
+def _de_frente(a, p):
+    """1 donde la superficie mira a la cámara y 0 en la silueta: borra el borde de la malla."""
+    g = a.nodo("ShaderNodeNewGeometry").outputs
+    return a.m("POWER", a.m("ABSOLUTE", a.v("DOT_PRODUCT", g["Normal"], g["Incoming"])), p)
+
+
+@registra("llama")
+def _llama(a, nombre, m):
+    """Fuego de antorcha: lenguas de ruido que ascienden y se deshilachan."""
+    _, v, _ = a.xyz(uvm(a))
+    pos = a.nodo("ShaderNodeNewGeometry").outputs["Position"]
+    n = a.ruido(a.v("ADD", a.v("MULTIPLY", pos, (1, 1, .45)), a.vec(0, 0, a.mul(seg(a), -6.0))), .42, 3.0, .6)
+    f = a.sat(a.rango(a.resta(n, a.mul(v, .42)), .16, .52))
+    f = a.mul(f, a.mul(_de_frente(a, 1.6), a.rango(v, 0, .08, 0, 1)))
+    col = a.rampa(f, [(0, (1.0, .06, .005)), (.4, (1.0, .22, .02)), (.85, (1.0, .62, .18))])
+    aditivo(a, col, a.mul(f, 11.0), m)
+
+
+@registra("humo")
+def _humo(a, nombre, m):
+    """Penacho de las torres de refrigeración, encendido por la corona y teñido por la bruma."""
+    _, v, _ = a.xyz(uvm(a))
+    pos = a.nodo("ShaderNodeNewGeometry").outputs["Position"]
+    n = a.ruido(a.v("ADD", pos, a.vec(0, 0, a.mul(seg(a), -5.0))), .045, 5.0, .62)
+    al = a.mul(a.rango(a.resta(n, a.mul(v, .16)), .30, .62, 0, 1, "SMOOTHSTEP"), a.mul(_de_frente(a, 1.8), a.m("POWER", a.sat(a.resta(1.0, v)), .8)))
+    col = a.grupo(_g("NG_ColorNiebla"), Posicion=a.v("MULTIPLY", pos, (1, 1, .3))).outputs[0]
+    col = a.mix(a.mul(a.m("POWER", a.sat(a.resta(1.0, v)), 5.0), .8), a.mix(1.0, col, (1.9, 1.9, 1.9), "MULTIPLY", clamp=False), (.95, .30, .07), clamp=False)
+    g = a.grupo(_g("NG_Atmosfera"), Rebote=0.0)
+    a.une(a.emision(col, 1.0), g.inputs["Shader"])
+    a.une(a.mixs(a.mul(al, .55), a.transp(), g.outputs[0]), a.nodo("ShaderNodeOutputMaterial").inputs[0])
+    _muestreo(m, False)
+    if hasattr(m, "surface_render_method"):
+        m.surface_render_method = "BLENDED"
+
+
 @registra("vapor")
 def _vapor(a, nombre, m):
     """Nubes bajas de vapor sobre tarjetas cruzadas; opacidad por ruido."""

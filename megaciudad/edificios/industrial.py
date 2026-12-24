@@ -110,7 +110,13 @@ def refineria(o):
     x, y, h = -W * .44, D * .42, 105
     celosia(o, (x, y, 0), (x, y, h), 4, g=.3)
     k.cilindro(x, y, 0, h + 6, .8, "metal_sucio", 8)
-    k.revolucion([(.8, h + 6), (2.6, h + 10), (1.9, h + 16), (.05, h + 25)], "neon_naranja", 10, (x, y, 0))
+    k.revolucion([(.8, h + 5), (1.5, h + 6), (1.5, h + 7.2), (1.1, h + 7.2)], "metal_sucio", 12, (x, y, 0), suave=False)
+    for i, (e, dx) in enumerate(((1.0, 0), (.72, .9), (.55, -.8))):     # tres lenguas superpuestas
+        s = np.linspace(0, 1, 18)
+        rad = 4.4 * e * np.sin(np.clip(s * .86 + .10, 0, 1) * math.pi) ** .8 * (1 - .45 * s)
+        eje = np.column_stack([x + dx + np.sin(s * 5 + i * 2) * 1.6 * s, y + np.cos(s * 4 + i) * 1.4 * s, h + 7 + s * 27 * e])
+        k.loft([np.column_stack([c[0] + np.cos(q) * w, c[1] + np.sin(q) * w, q * 0 + c[2]]) for q in [np.arange(20) / 20 * 2 * math.pi] for c, w in zip(eje, rad)],
+               "llama", suave=True, uv="01")
     # estructura abierta
     X, Y, n = np.linspace(-6, 18, 4), np.linspace(-14, 14, 4), 7
     k.cajas([[a, b, 0] for a in X for b in Y], (.8, .8, n * 6), "metal_sucio")
@@ -135,6 +141,10 @@ def refrigeracion(o):
         o.k.revolucion([(a, 4 + b * h) for a, b in zip(R, z)], "hormigon_osc", 40 if o.lod == 0 else 16, (x, 0, 0))
         o.k.revolucion([(a - .8, 4 + b * h) for a, b in zip(R[::-1], z[::-1])], "hormigon_osc", 40 if o.lod == 0 else 16, (x, 0, 0))
         o.k.revolucion([(R[-1] * .93, 4 + h * .93), (.05, 4 + h * .9)], "neon_naranja", 24, (x, 0, 0))
+        t, q = np.linspace(0, 1, 22), np.arange(28) / 28 * 2 * math.pi          # penacho de vapor
+        w = R[-1] * (.86 + 1.5 * t ** .8 + .14 * np.sin(t * 17 + s))
+        cx, cy = x + 26 * t ** 1.4 * s + 5 * np.sin(t * 9 + s), 7 * np.sin(t * 7) * t
+        o.k.loft([np.column_stack([a + np.cos(q) * b, c + np.sin(q) * b, q * 0 + z0]) for a, b, c, z0 in zip(cx, w, cy, 4 + h * .97 + t * 175)], "humo", suave=True, uv="01")
         for q in (.45, .72, 1.0):
             rr = np.interp(q, z, R)
             o.k.toro((x, 0, 4 + q * h), rr + .3, .45, "neon_naranja" if q == 1 else "baliza", 40, 4)

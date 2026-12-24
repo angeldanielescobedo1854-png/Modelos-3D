@@ -73,7 +73,7 @@ def puntos_ciudad():
     financiero, comercial y residencial, con vista final de la metrópolis."""
     av = lambda x, z: W(x, 0, z)            # eje de la avenida este-oeste
     return [
-        ((-950, -2450, 235), (-150, -1700, 60)), ((-480, -2050, 192), (300, -1450, 60)), ((60, -1660, 160), (900, -1150, 70)), ((640, -1390, 165), (1700, -1100, 70)),
+        ((-950, -2450, 235), (-150, -1700, 60)), ((-480, -2050, 195), (300, -1450, 60)), ((60, -1660, 195), (900, -1150, 70)), ((640, -1390, 185), (1700, -1100, 70)),
         ((1240, -1330, 200), (2250, -950, 60)), ((1830, -1130, 235), (2350, -350, 70)), ((2180, -600, 270), (2000, 500, 120)), ((2190, 50, 330), (1500, 950, 180)),
         ((1960, 560, 450), (950, 650, 260)), ((1560, 640, 520), (300, 300, 380)), (av(1130, 400), av(150, 280)), (av(800, 300), av(-150, 235)),
         (av(500, 250), av(-450, 210)), (av(220, 225), av(-750, 190)), (av(-60, 215), av(-1050, 160)), (av(-340, 212), av(-1250, 120)),
@@ -82,14 +82,8 @@ def puntos_ciudad():
     ]
 
 
-def recorrido(esc, col, f0=1, f1=720, nombre="CAM_8_Vuelo", puntos=None, exp=.7):
-    """Vuelo animado: la cámara persigue un objetivo; ambos con curvas suaves."""
-    c = bpy.data.cameras.new(nombre)
-    c.lens, c.clip_start, c.clip_end = 22, .5, 22000
-    ob = bpy.data.objects.new(nombre, c)
-    ob.rotation_mode = "QUATERNION"
-    col.objects.link(ob)
-    P = puntos or puntos_vuelo()
+def trayectoria(P, exp=.7):
+    """Curva suave por los puntos: devuelve u en [0, 1] -> (posición, objetivo)."""
     A = np.array([p for p, _ in P])
     T = np.array([t for _, t in P])
     # parametrización por longitud de cuerda y fotogramas clave densos
@@ -102,11 +96,21 @@ def recorrido(esc, col, f0=1, f1=720, nombre="CAM_8_Vuelo", puntos=None, exp=.7)
         m = lambda j: (V[min(j + 1, len(V) - 1)] - V[max(j - 1, 0)]) / (s[min(j + 1, len(V) - 1)] - s[max(j - 1, 0)]) * (s[i + 1] - s[i])
         h = t * t * (3 - 2 * t)
         return V[i] * (1 - h) + V[i + 1] * h + m(i) * (t ** 3 - 2 * t * t + t) + m(i + 1) * (t ** 3 - t * t)
+    return lambda u: (cr(A, u), cr(T, u))
 
+
+def recorrido(esc, col, f0=1, f1=720, nombre="CAM_8_Vuelo", puntos=None, exp=.7):
+    """Vuelo animado: la cámara persigue un objetivo; ambos con curvas suaves."""
+    c = bpy.data.cameras.new(nombre)
+    c.lens, c.clip_start, c.clip_end = 22, .5, 22000
+    ob = bpy.data.objects.new(nombre, c)
+    ob.rotation_mode = "QUATERNION"
+    col.objects.link(ob)
+    tr = trayectoria(puntos or puntos_vuelo(), exp)
     prev = None
     for f in [*range(f0, f1, 6), f1]:
         u = (f - f0) / (f1 - f0)
-        p, t = Vector(cr(A, u)), Vector(cr(T, u))
+        p, t = map(Vector, tr(u))
         q = (t - p).to_track_quat("-Z", "Y")
         if prev and prev.dot(q) < 0:
             q.negate()
@@ -115,4 +119,4 @@ def recorrido(esc, col, f0=1, f1=720, nombre="CAM_8_Vuelo", puntos=None, exp=.7)
         ob.keyframe_insert("location", frame=f)
         ob.keyframe_insert("rotation_quaternion", frame=f)
     esc.frame_start, esc.frame_end = f0, f1
-    return ob, [cr(A, u) for u in np.linspace(0, 1, 90)]
+    return ob, [tr(u)[0] for u in np.linspace(0, 1, 90)]

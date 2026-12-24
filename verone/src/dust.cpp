@@ -17,6 +17,6 @@ extern "C" void splat(float*img,int W,int H,const float*depth,int n,const float*
       for(int s=0;s<S;s++){ float u=S>1?(s+.5f)/S-.5f:0, cx=px[i]+vx[i]*u*2, cy=py[i]+vy[i]*u*2;
         int Y0=std::max(y0,(int)std::floor(cy-r-1)),Y1=std::min(y1-1,(int)std::ceil(cy+r+1)),X0=std::max(0,(int)std::floor(cx-r-1)),X1=std::min(W-1,(int)std::ceil(cx+r+1));
         for(int y=Y0;y<=Y1;y++)for(int x=X0;x<=X1;x++){ float d=std::hypot(x+.5f-cx,y+.5f-cy); float cov=std::min(1.f,std::max(0.f,r+.5f-d)); if(cov<=0)continue;
-          if(depth){float dz=depth[y*(size_t)W+x]; if(z[i]>dz)continue;}
+          if(depth){float dz=depth[y*(size_t)W+x]; cov*=std::min(1.f,std::max(0.f,(dz-z[i])/(.05f*dz)+.5f)); if(cov<=0)continue;}
           float q=d/r; float soft=std::exp(-2.2f*q*q)*2.35f; float disc=.80f+.55f*std::pow(std::min(q,1.f),6.f)*std::max(0.f,1.f-2*sp/r); float k=e*cov*(soft*(1-bok)+disc*bok);
           float*p=img+3*(y*(size_t)W+x); p[0]+=k*rgb[3*i];p[1]+=k*rgb[3*i+1];p[2]+=k*rgb[3*i+2]; } } } } }

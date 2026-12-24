@@ -16,7 +16,13 @@ def plate(shot, f):
     rgb = np.log1p(np.minimum(np.maximum(c[..., :3], 0), 60)); rgb = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_LANCZOS4)
     rgb += .45 * (rgb - cv2.GaussianBlur(rgb, (0, 0), 1.3)); rgb = np.maximum(np.expm1(rgb), 0)
     a = np.clip(cv2.resize(c[..., 3], (W, H), interpolation=cv2.INTER_LINEAR), 0, 1)
-    return np.dstack([rgb, a]), cv2.resize(z.reshape(z.shape[:2]), (W, H), interpolation=cv2.INTER_NEAREST)
+    k = z.shape[0] / 720                                     # occlusion depth is softened: Z is noisy wherever the lens blurs
+    q = 1 / np.clip(z.reshape(z.shape[:2]), .05, 1e4); q = cv2.GaussianBlur(cv2.medianBlur(q, 5), (0, 0), max(2.2 * k, .6))
+    return np.dstack([rgb, a]), cv2.resize(1 / q, (W, H), interpolation=cv2.INTER_LINEAR)
+
+def behind(shot, f, z, m=1.3, w=2.5):
+    """0 on the product, 1 on whatever lies behind it (incl. the far floor, so the haze has no horizon line)"""
+    d = -(np.array(CAM[shot][f][1]['M'])[2, 3]); return ss(0, 1, (z - d - m) / w).astype(np.float32)
 
 def title(n, f):
     p = f'{WD}/ttl/{n}_{f:04d}.exr'
@@ -45,7 +51,7 @@ def shafts(src, cx, cy, L=.55, n=26):
     s = cv2.resize(src, (W // 4, H // 4), interpolation=cv2.INTER_AREA); o = np.zeros_like(s); wsum = 0
     for i in range(n):
         k = 1 + L * i / n * 1.6; w = .93 ** i; M = np.float32([[k, 0, (1 - k) * cx / 4], [0, k, (1 - k) * cy / 4]]); o += w * cv2.warpAffine(s, M, (W // 4, H // 4), flags=cv2.INTER_LINEAR); wsum += w
-    return cv2.resize(cv2.GaussianBlur(o / wsum, (0, 0), 3), (W, H))
+    return cv2.resize(cv2.GaussianBlur(o / wsum, (0, 0), 9), (W, H))
 
 def bloom(img):
     q = cv2.resize(img, (W // 2, H // 2), interpolation=cv2.INTER_AREA); b = np.maximum(q - .55, 0); b = b / (1 + b * .10); o = np.zeros_like(q)
@@ -70,18 +76,20 @@ def grade(img, f, fade=1.0, vig=.42, lift=0):
 # ------------------------------------------------------------------ dust systems
 G1 = Sys(1, 5200, (-7, -7.5, -4.2), (7, 16, 4.2), (.003, .011), 1.0, (0, 0, .03), .35)
 G1.birth = 14 + 78 * (np.linalg.norm(G1.P * [1, .45, 1.3], axis=1) / 11) ** .9 + G1.r.uniform(-7, 9, len(G1.P))
-G2 = Sys(2, 5200, (-3.6, -17, -.2), (3.2, -6.5, 5.4), (.003, .012), 1.0, (.02, .10, .06), .35)      # the cloud the lens flies through
+G2 = Sys(2, 2700, (-3.6, -17, -.2), (3.2, -6.5, 5.4), (.003, .012), 1.0, (.02, .10, .06), .35)      # the cloud the lens flies through
 G2b = Sys(22, 1500, (-7, -6, 0), (7, 6, 7), (.004, .010), .6, (0, 0, .05), .3)
 G3 = Sys(3, 1700, (-7, -7, -.1), (7, 7, 6), (.003, .008), .55, (0, 0, .07), .4)
-G4 = Sys(4, 3600, (-9, -9, -.1), (9, 6, 8), (.004, .013), .95, (.10, -.12, .16), .55)
+G4 = Sys(4, 1900, (-9, -9, -.1), (9, 6, 8), (.004, .013), .95, (.10, -.12, .16), .55)
 G5 = Sys(5, 1500, (-8, -9, -.1), (8, 5, 6), (.003, .008), .50, (0, 0, .05), .35)
 
 def dust(img, S, shot, f, t, depth=None, gain=1.0, E=8.0, mul=None, near=.12, reflect=False, burst=0.0):
     c3 = CAM[shot][f]; Pa, Pb = S.at(t - .25 / FPS), S.at(t + .25 / FPS); g = S.g * S.tw_(t) * gain * E
     if mul is not None: g = g * mul
+    out, img = img, np.zeros((H, W, 3), np.float32)                         # the C++ splatter needs a dense float32 buffer
     rgb = S.c * g[:, None]; render(img, SO, c3, Pa, Pb, S.sz, rgb, depth, near)
     if reflect:                                                            # mirror image in the black floor
         k = Pa[:, 2] > -.28; Ra, Rb = Pa[k] * [1, 1, -1] + [0, 0, -.6], Pb[k] * [1, 1, -1] + [0, 0, -.6]; render(img, SO, c3, Ra, Rb, S.sz[k], rgb[k] * .10, None, near)
+    out += img
 
 LINES1 = [('NO ES SOLO', 465, 236, 6), ('UNA FRAGANCIA', 730, 236, 0)]
 _tp = None
@@ -97,7 +105,9 @@ def shatter(img, f, f0):
         u = np.maximum(u, 0); s = 1 + 1.9 * u ** 2.2 * (1 + .5 * q[:, 2]).clip(.2, 3); X = W / 2 + (x - W / 2) * s + (q[:, 0] * 70 + 55 * np.sin(y * .012 + q[:, 2] + 3 * u)) * u ** 1.3; Y = H / 2 + (y - H / 2) * s + (q[:, 1] * 60 - 60 * np.sin(x * .006 + 2 * u)) * u ** 1.3; return X, Y, s
     on = tt > 0; X0, Y0, s = pos(tt - .25 / 24); X1, Y1, _ = pos(tt + .25 / 24); al = np.exp(-np.maximum(tt, 0) * 1.3) * on
     col = np.stack([np.ones_like(h), .52 + .2 * h, .16 + .22 * h], 1) * (g * al * 7)[:, None]; F = lambda a: np.ascontiguousarray(a[on], np.float32); P = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
-    if on.any(): Z = [F(v) for v in ((X0 + X1) / 2, (Y0 + Y1) / 2, X1 - X0, Y1 - Y0, h * 0 + 1, np.maximum(s - 1.25, 0) * 7 * (.4 + h), .8 + .7 * h, col)]; lib(SO).splat(P(img), W, H, None, int(on.sum()), *[P(a) for a in Z])
+    buf = np.zeros((H, W, 3), np.float32)
+    if on.any(): Z = [F(v) for v in ((X0 + X1) / 2, (Y0 + Y1) / 2, X1 - X0, Y1 - Y0, h * 0 + 1, np.maximum(s - 1.25, 0) * 7 * (.4 + h), .8 + .7 * h, col)]; lib(SO).splat(P(buf), W, H, None, int(on.sum()), *[P(a) for a in Z])
+    img += buf
 
 def frame(gf):
     shot = [k for k, (a, b) in CUTS.items() if a <= gf < b][0]; f = gf - CUTS[shot][0]; t = f / FPS; img = np.zeros((H, W, 3), np.float32); fade = 1.0; vig = .42
@@ -113,26 +123,26 @@ def frame(gf):
         if f >= o: shatter(img, f, o)
     elif shot == 's2':
         P, z = plate('s2', f); img = P[..., :3]; gl = ss(48, 92, f); sm = noise2(7, t) ** 1.6; hz = np.exp(-((UX / .75) ** 2 + ((UY - .05) / .85) ** 2))
-        img = img + ((1 - P[..., 3]) * sm * hz * .10 * (.25 + gl))[..., None] * np.array([1, .34, .09], np.float32)
-        dust(img, G2b, 's2', f, t, z, ss(30, 80, f), 7, reflect=True); dust(img, G2, 's2', f, t + 1, z, 1, 6.5, None, .16)
+        img = img + (behind('s2', f, z) * sm * hz * .10 * (.25 + gl))[..., None] * np.array([1, .34, .09], np.float32)
+        dust(img, G2b, 's2', f, t, z, ss(30, 80, f), 7, reflect=True); dust(img, G2, 's2', f, t + 1, z, 1 - .72 * ss(62, 92, f), 6.0, None, .16)
         img += .30 * shafts(np.maximum(img - .5, 0), W / 2, H * .55) * (.3 + gl); img *= 1 + 2.2 * np.exp(-f / 3.0)
     elif shot == 's3':
         P, z = plate('s3', f); img = P[..., :3]; c = np.array(CAM['s3'][f][1]['M']); sm = noise2(9, t + 4) ** 1.7; hz = np.exp(-((UX / 1.0) ** 2 + ((UY + .05) / .8) ** 2))
-        floor = np.clip((UY - .62) / .3, 0, 1); img = img + ((1 - P[..., 3]) * sm * hz * .085)[..., None] * np.array([1, .30, .09], np.float32)
+        floor = np.clip((UY - .62) / .3, 0, 1); img = img + (behind('s3', f, z) * sm * hz * .085)[..., None] * np.array([1, .30, .09], np.float32)
         T = title('t2', f); m = reveal(f, 62, 16, 20) * (1 - ss(120, 126, f)); fl = 1 + 2.2 * np.exp(-((f - 70 - np.abs(UX) * 11) / 6) ** 2)
         if f >= 60: img = put_title(img, T, m, fl[..., None], 7 * (1 - ss(62, 84, f)))
-        dust(img, G3, 's3', f, t, z, 1, 6.5, reflect=True); img += .26 * shafts(np.maximum(img - .7, 0), W / 2, H * .45)
+        dust(img, G3, 's3', f, t, z, 1, 6.5, reflect=True); img += .15 * shafts(np.maximum(img - .7, 0), W / 2, H * .45)
         img *= 1 + 1.6 * np.exp(-f / 3.0) + 2.6 * ss(118, 126, f) ** 2
     elif shot == 's4':
-        P, z = plate('s4', f); img = P[..., :3]; sm = noise2(12, t * 1.4) ** 1.3; img = img + ((1 - .85 * P[..., 3]) * sm * .10 * np.exp(-(UX / 1.6) ** 2))[..., None] * np.array([1, .36, .10], np.float32) * (1 - ss(106, 117, f))
+        P, z = plate('s4', f); img = P[..., :3]; sm = noise2(12, t * 1.4) ** 1.3; img = img + ((1 - .85 * P[..., 3]) * sm * .06 * np.exp(-(UX / 1.6) ** 2))[..., None] * np.array([1, .36, .10], np.float32) * (1 - ss(106, 117, f))
         dust(img, G4, 's4', f, t, z, 1 - ss(108, 118, f), 7, reflect=False)
         img += .34 * shafts(np.maximum(img - .9, 0), W / 2, H * .5) ; img *= 1 + 2.8 * np.exp(-f / 3.2) + .7 * np.exp(-np.maximum(f - 74, 0) / 4) * (f >= 74)
     else:
         P, z = plate('s5', f); img = P[..., :3]; rim = ss(4, 34, f); gl = ss(22, 74, f)
-        fl = 1 - .80 * np.clip((UY - .30) / .28, 0, 1); img = img * fl[..., None]                        # let the reflection fall away under the name
+        fl = 1 - .90 * np.clip((UY - .27) / .24, 0, 1); img = img * fl[..., None]                        # let the reflection fall away under the name
         sm = noise2(15, t + 9); r = np.sqrt((UX / .62) ** 2 + ((UY + .34) / .78) ** 2); halo = np.exp(-r ** 2 * 1.5) * (.55 + .45 * sm)
-        img = img + ((1 - P[..., 3]) * halo * (.060 * rim + .085 * gl) * np.clip(1 - (UY - .20) / .16, 0, 1))[..., None] * np.array([1, .37, .11], np.float32)
-        ang = np.arctan2(UY + .30, UX); ray = (.5 + .5 * np.sin(ang * 13 + t * .25)) * (.5 + .5 * np.sin(ang * 7 - t * .18 + 1)); img += ((1 - P[..., 3]) * ray * np.exp(-r * 1.9) * .055 * gl * (UY < .28))[..., None] * np.array([1, .45, .16], np.float32)
+        img = img + (behind('s5', f, z) * halo * (.060 * rim + .085 * gl) * np.clip(1 - (UY - .20) / .16, 0, 1))[..., None] * np.array([1, .37, .11], np.float32)
+        ang = np.arctan2(UY + .30, UX); ray = (.5 + .5 * np.sin(ang * 13 + t * .25)) * (.5 + .5 * np.sin(ang * 7 - t * .18 + 1)); img += (behind('s5', f, z) * ray * np.exp(-r * 1.9) * .055 * gl * (UY < .28))[..., None] * np.array([1, .45, .16], np.float32)
         dust(img, G5, 's5', f, t, z, rim, 6)
         T = title('t3', f); m = reveal(f, 34, 18, 22); k = 1 + 3.0 * np.exp(-((f - 43 - np.abs(UX) * 12) / 6) ** 2)
         if f >= 32: img = put_title(img, T, m, k[..., None], 8 * (1 - ss(34, 58, f)))

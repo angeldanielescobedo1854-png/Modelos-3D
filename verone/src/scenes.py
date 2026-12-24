@@ -115,7 +115,7 @@ def cam_s4(f):
     pre = f / 50
     a = math.radians(mix(-15 + 5 * min(pre, 1.6), 0, push)); r = mix(17.5 - .8 * min(pre, 1.6), 11.6, push) + settle - .35 * ss(74, 130, f)
     loc = Vector((r * math.sin(a), -r * math.cos(a), mix(1.35, 1.9, push)))
-    return loc, (0, 0, mix(3.05, 2.08, push)), mix(41, 46, push), mix(.11, .14, push), (0, -.5, 1.9), 0
+    return loc, (0, 0, mix(3.05, 2.08, push)), mix(41, 46, push), mix(.26, .23, push), (0, -.5, 1.9), 0
 def cam_s5(f):
     e = eout(f / 126, 2.2)
     return (0, mix(-15.6, -16.6, e), 2.15), (0, 0, .98), 45, .30, (0, -.5, 1.8), 0
@@ -170,10 +170,10 @@ def build(shot, w, h, spp):
             o = link(bpy.data.objects.new('p', kinds[i % 7].data))
             fl.add(o, (side * rng.uniform(wide * .62, wide + 1.9), y, rng.uniform(.4, 5.0)), rng.uniform(.26, .56), (rng.uniform(-.1, .1), -.10, rng.uniform(-.10, .12)), tuple(rng.uniform(-.9, .9, 3)), tuple(rng.uniform(0, 6, 3)))
         liquid = gold('liquidgold', .07, (1.0, .57, .20, 1))
-        L['w1'] = softbox('w1', (16, 3), (0, -4, 13), (0, 6, 4), (1, .66, .32), 4.2, 1.6)
-        L['w2'] = softbox('w2', (3, 10), (-12, -2, 5), (0, 6, 4), (1, .50, .18), 6, 1.6)
-        L['w3'] = softbox('w3', (3, 10), (12, 0, 5), (0, 6, 4), (1, .58, .26), 4.5, 1.6)
-        L['w4'] = softbox('w4', (18, 3), (0, 12, 10), (0, 6, 4), (1, .42, .12), 7, 1.5)
+        L['w1'] = softbox('w1', (16, 3), (0, -4, 13), (0, 6, 4), (1, .74, .42), 4.4, 1.6)
+        L['w2'] = softbox('w2', (3, 10), (-12, -2, 5), (0, 6, 4), (1, .64, .32), 6, 1.6)
+        L['w3'] = softbox('w3', (3, 10), (12, 0, 5), (0, 6, 4), (1, .70, .40), 4.5, 1.6)
+        L['w4'] = softbox('w4', (18, 3), (0, 12, 10), (0, 6, 4), (1, .58, .26), 6.5, 1.5)
         for k in ('w1', 'w2', 'w3', 'w4'): P0[k] = L[k]['pw']
         st = {}
         def wave(k):

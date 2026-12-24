@@ -56,7 +56,8 @@ def construir(calidad="media", gente=True):
     ambiente.compositor(esc)
     cams = camaras.crear(esc, cols["08_Camaras"])
     _, ruta = camaras.recorrido(esc, cols["08_Camaras"])
-    focos = [tuple(c.location) for c in cams.values()] + ruta
+    _, ruta2 = camaras.recorrido(esc, cols["08_Camaras"], 1, 960, "CAM_9_Recorrido", camaras.puntos_ciudad(), .5)
+    focos = [tuple(c.location) for c in cams.values()] + ruta + ruta2
     reloj("atmósfera, render y cámaras")
 
     rv = reservas()

@@ -64,7 +64,7 @@ def main():
         os.makedirs(a.salida, exist_ok=True)
         todos = {o.name: o for o in bpy.data.objects if o.type == "CAMERA"}
         for n, o in sorted(todos.items()):
-            if (a.render == "todas" and "Vuelo" not in n) or any(n.startswith(q) for q in a.render.split(",")):
+            if (a.render == "todas" and "Vuelo" not in n and "Recorrido" not in n) or any(n.startswith(q) for q in a.render.split(",")):
                 renderizar(esc, o, os.path.abspath(os.path.join(a.salida, n + ".png")))
 
 

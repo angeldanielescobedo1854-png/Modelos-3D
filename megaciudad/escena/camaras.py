@@ -68,18 +68,32 @@ def puntos_vuelo():
     ]
 
 
-def recorrido(esc, col, f0=1, f1=720):
+def puntos_ciudad():
+    """Recorrido por los seis distritos: acuático, industrial, tecnológico,
+    financiero, comercial y residencial, con vista final de la metrópolis."""
+    av = lambda x, z: W(x, 0, z)            # eje de la avenida este-oeste
+    return [
+        ((-950, -2450, 235), (-150, -1700, 60)), ((-480, -2050, 192), (300, -1450, 60)), ((60, -1660, 160), (900, -1150, 70)), ((640, -1390, 165), (1700, -1100, 70)),
+        ((1240, -1330, 200), (2250, -950, 60)), ((1830, -1130, 235), (2350, -350, 70)), ((2180, -600, 270), (2000, 500, 120)), ((2190, 50, 330), (1500, 950, 180)),
+        ((1960, 560, 450), (950, 650, 260)), ((1560, 640, 520), (300, 300, 380)), (av(1130, 400), av(150, 280)), (av(800, 300), av(-150, 235)),
+        (av(500, 250), av(-450, 210)), (av(220, 225), av(-750, 190)), (av(-60, 215), av(-1050, 160)), (av(-340, 212), av(-1250, 120)),
+        (av(-620, 225), (-1350, 60, 90)), (av(-900, 265), (-1500, 420, 90)), ((-1330, 230, 330), (-1500, 1150, 110)), ((-1500, 720, 350), (-1250, 1700, 120)),
+        ((-1640, 1230, 350), (-900, 1750, 130)), ((-1760, 1760, 410), (-500, 1300, 230)), ((-2060, 2150, 540), (-100, 700, 300)), ((-2480, 2250, 690), (60, 330, 330)),
+    ]
+
+
+def recorrido(esc, col, f0=1, f1=720, nombre="CAM_8_Vuelo", puntos=None, exp=.7):
     """Vuelo animado: la cámara persigue un objetivo; ambos con curvas suaves."""
-    c = bpy.data.cameras.new("CAM_8_Vuelo")
+    c = bpy.data.cameras.new(nombre)
     c.lens, c.clip_start, c.clip_end = 22, .5, 22000
-    ob = bpy.data.objects.new("CAM_8_Vuelo", c)
+    ob = bpy.data.objects.new(nombre, c)
     ob.rotation_mode = "QUATERNION"
     col.objects.link(ob)
-    P = puntos_vuelo()
+    P = puntos or puntos_vuelo()
     A = np.array([p for p, _ in P])
     T = np.array([t for _, t in P])
     # parametrización por longitud de cuerda y fotogramas clave densos
-    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1) ** .7)])
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(A, axis=0), axis=1) ** exp)])
     s /= s[-1]
 
     def cr(V, u):       # Catmull-Rom no uniforme
@@ -101,4 +115,4 @@ def recorrido(esc, col, f0=1, f1=720):
         ob.keyframe_insert("location", frame=f)
         ob.keyframe_insert("rotation_quaternion", frame=f)
     esc.frame_start, esc.frame_end = f0, f1
-    return ob, [cr(A, u) for u in np.linspace(0, 1, 60)]
+    return ob, [cr(A, u) for u in np.linspace(0, 1, 90)]

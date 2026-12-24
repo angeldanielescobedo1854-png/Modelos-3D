@@ -14,9 +14,10 @@ def T(body, size, x, y, sp, fnt='Display', ex=.05, bv=.012):
 SETS = {
   't1': [('NO ES SOLO', 1.95, 0, 1.05, 1.06), ('UNA FRAGANCIA', 1.95, 0, -1.15, 1.02)],
   't2': [('ES UNA', 1.12, -5.0, -.1, 1.12), ('IDENTIDAD', 1.12, 4.9, -.1, 1.06)],
-  't3': [('VÉRONE', 2.95, 0, -2.42, 1.13)],
+  't3': [(BRAND, 2.95, 0, -2.42, 1.10)],
   't4': [('EL LUJO TIENE UNA ESENCIA', .33, 0, -4.02, 1.95, 'Sans', .006, .003)]}
 O = [T(*q) for q in SETS[which]]
+if which == 't3': fit(O[0], 11.0, 2.95)
 if which in ('t3', 't4'): key_ = softbox('key', (64, 26), (0, -8, 26), (0, -3, 0), (1, .80, .54), 1.2 if which == 't3' else 3.0, 1.0)
 else: key_ = softbox('key', (30, 12), (0, 4, 26), (0, 0, 0), (1, .82, .58), 1.15, 1.2)
 sweep = softbox('sweep', (3.2, 30), (0, 0, 20), (0, 0, 0), (1, .86, .66), 7, 1.6, aim=False)

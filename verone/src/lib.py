@@ -1,10 +1,11 @@
-"""VÉRONE — shared scene library (Blender 'bpy' module, Cycles)."""
+"""Perfume spot — shared scene library (Blender 'bpy' module, Cycles)."""
 import bpy, bmesh, math, os, random
 import numpy as np
 from mathutils import Vector, Matrix, Euler, noise
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FPS = 24
+BRAND = os.environ.get('BRAND', 'AURÉVIE')          # the one place the name lives: engraving, cap monogram, end title
 
 # ---------------------------------------------------------------- basics
 def reset(w=1280, h=720, spp=48):
@@ -169,6 +170,10 @@ def text(body, size, mat, fnt='Display', extrude=.02, bev=.004, spacing=1.0, par
     c.materials.append(mat)
     return link(bpy.data.objects.new(body, c), parent)
 
+def fit(o, width, max_size):
+    """scale the type so the word fills `width`, never taller than max_size"""
+    bpy.context.view_layer.update(); o.data.size = min(max_size, o.data.size * width / o.dimensions.x); bpy.context.view_layer.update(); return o
+
 # ---------------------------------------------------------------- the bottle
 BW, BD, BH = 2.16, 1.06, 2.86          # body
 CH = .30                               # vertical chamfer
@@ -270,10 +275,10 @@ def bottle(parent=None):
     v, f = lathe(prof, 48 * 12, flute=(48, .026)); c = mesh_obj('cap', v, f, M['gold'], root); c.data.shade_smooth()
     e = c.modifiers.new('e', 'EDGE_SPLIT'); e.split_angle = math.radians(38)
     v, f = lathe([(R - .1, z1 - .02, 0), (R - .1, z1 - .008, 0)], 96); mesh_obj('capinlay', v, f, M['black'], root)
-    vt = text('V', .5, M['gold'], extrude=.006, bev=.002, parent=root); vt.location = (0, 0, z1 - .004)
+    vt = text(BRAND[0], .5, M['gold'], extrude=.006, bev=.002, parent=root); vt.location = (0, 0, z1 - .004)
     # --- front lettering, solid gold set into the crystal
     y = -BD / 2
-    t1 = text('VÉRONE', .40, M['gold'], 'DisplayText', extrude=.016, bev=.007, spacing=1.10, parent=root)
+    t1 = fit(text(BRAND, .40, M['gold'], 'DisplayText', extrude=.016, bev=.007, spacing=1.10, parent=root), 1.38, .40)
     t1.location = (0.015, y - .008, 1.60); t1.rotation_euler = (math.pi / 2, 0, 0)
     t2 = text('EXTRAIT DE PARFUM', .088, M['gold'], 'Sans', extrude=.006, bev=.0025, spacing=1.55, parent=root)
     t2.location = (0.0, y - .004, 1.20); t2.rotation_euler = (math.pi / 2, 0, 0)

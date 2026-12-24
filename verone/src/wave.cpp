@@ -1,4 +1,4 @@
-// VÉRONE — golden wave. APIC liquid solver: MAC grid, variational solid boundaries (Batty),
+// Perfume spot — golden wave. APIC liquid solver: MAC grid, variational solid boundaries (Batty),
 // ghost-fluid free surface, Jacobi-PCG projection, Zhu-Bridson surfacing.
 // wave <out_dir> <cells_x> <frames> <time_scale> <surface_scale>
 #include <cstdio>

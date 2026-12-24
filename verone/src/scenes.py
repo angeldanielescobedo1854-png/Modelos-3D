@@ -1,4 +1,4 @@
-"""VÉRONE — the five shots. Each builder returns (setup objects, per-frame callback)."""
+"""Perfume spot — the five shots. Each builder returns (setup objects, per-frame callback)."""
 from lib import *
 CUTS = {'s1': (0, 116), 's2': (116, 220), 's3': (220, 346), 's4': (346, 464), 's5': (464, 590)}
 WAVE = os.environ.get('WAVE_DIR', '')

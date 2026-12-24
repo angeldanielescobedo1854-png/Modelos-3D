@@ -1,4 +1,4 @@
-"""VÉRONE — original score, synthesised from scratch and locked to the picture cuts. score.py out.wav"""
+"""Perfume spot — original score, synthesised from scratch and locked to the picture cuts. score.py out.wav"""
 import numpy as np, sys
 from scipy.signal import fftconvolve, butter, sosfilt, sosfiltfilt
 from scipy.io import wavfile

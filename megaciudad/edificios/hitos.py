@@ -174,7 +174,7 @@ def muelle_mirador():
         k.vigas([[-ancho(y), y, .1]], [[ancho(y), y, .1]], .5, .5, (0, 0, 1), "panel_medio", tapas=True)
     # tiras de luz encastradas
     for x, y0, y1, w in ((-13, -26, 10, 1.5), (4.6, -33, -22, .9), (9.2, -31, -25, .6), (20, -40, -14, .8), (-24, -44, -34, .6)):
-        k.vigas([[x, y0, .3]], [[x, y1, .3]], w, .5, (0, 0, 1), "neon_blanco", tapas=True)
+        k.vigas([[x, y0, .3]], [[x, y1, .3]], w, .5, (0, 0, 1), "tira_tecnica", tapas=True)
         for s in (-1, 1):
             k.vigas([[x + s * w, y0 - .5, .2]], [[x + s * w, y1 + .5, .2]], .6, .9, (0, 0, 1), "panel_oscuro", tapas=True)
     k.vigas([[-10, 13.5, 2.2]], [[-1, 13.5, 2.2]], .35, .35, (0, 0, 1), "neon_cian", tapas=True)

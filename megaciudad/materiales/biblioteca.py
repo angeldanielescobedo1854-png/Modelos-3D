@@ -226,6 +226,12 @@ def _plafon(a, nombre, m):
     salida(a, a.emision((.10, .85, .88), a.rango(r, .3, .7, 6.0, 11.0)), m, (0, 0, 0), rebote=0.0, muestrea=True)
 
 
+@registra("tira_tecnica")
+def _tira(a, nombre, m):
+    """Luminaria encastrada de cubiertas: blanco cian que no llega a quemarse en primer plano."""
+    salida(a, a.emision((.16, .88, 1.0), 3.4), m, (0, 0, 0), rebote=0.0, muestrea=True)
+
+
 @registra("baliza")
 def _baliza(a, nombre, m):
     """Luz roja de aviación con destello desfasado por edificio."""

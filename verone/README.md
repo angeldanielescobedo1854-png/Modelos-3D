@@ -1,5 +1,5 @@
 # AURÉVIE — «El lujo tiene una esencia»
-Spot de 24,6 s · 1920×1080 · 24 fps · `AUREVIE_spot_1080p.mp4` (render en curso)
+Spot de 24,6 s · 1920×1080 · 24 fps · `AUREVIE_spot_1080p.mp4`
 
 La primera versión, con el nombre VÉRONE, se conserva en `VERONE_spot_1080p.mp4`. El nombre se cambia en un solo sitio: `BRAND`, en `src/lib.py`.
 

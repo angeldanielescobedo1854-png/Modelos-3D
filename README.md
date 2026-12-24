@@ -40,6 +40,17 @@ Para renderizar el vuelo completo (720 fotogramas; conviene una GPU):
 blender -b megaciudad.blend --python-expr "import bpy; bpy.context.scene.camera = bpy.data.objects['CAM_8_Vuelo']" -o //vuelo/ -a
 ```
 
+Para el recorrido por los seis distritos (`CAM_9_Recorrido`, 40 s) hay un proceso más rápido: pocas muestras por fotograma y un
+acabado temporal que las acumula. Tarda unas 2 horas en 4 núcleos de CPU, y si se interrumpe continúa donde estaba.
+Esta cámara se añadió después de guardar `megaciudad.blend`, así que primero hay que regenerar la escena:
+
+```bash
+pip install bpy==5.2.6 opencv-python-headless OpenEXR      # y ffmpeg
+python construir_ciudad.py --calidad alta --empaquetar --guardar video.blend
+python herramientas/render_video.py video.blend fotogramas
+python herramientas/montar_video.py fotogramas recorrido.mp4
+```
+
 También funciona sin Blender instalado: `pip install bpy==5.2.6` (Python 3.13) y `python construir_ciudad.py --calidad media ...`
 
 | Opción | Efecto |
@@ -61,6 +72,7 @@ También funciona sin Blender instalado: `pip install bpy==5.2.6` (Python 3.13) 
 | `CAM_6_Distrito_Acuatico` | a ras de río, entre medusas holográficas |
 | `CAM_7_Industrial` | refinerías y torres de refrigeración |
 | `CAM_8_Vuelo` | recorrido animado de 30 s (fotogramas 1-720): río, avenida central y vuelta al centro |
+| `CAM_9_Recorrido` | recorrido animado de 40 s por los seis distritos (fotogramas 1-960) |
 
 ## Cómo está organizado
 
@@ -77,7 +89,7 @@ megaciudad/
   infraestructura/           suelo.py (calles, río, canales)       vias.py (autopistas, monorraíl, pasarelas)
   vida/                      vehiculos.py, calle.py, hologramas.py
   escena/                    ambiente.py, camaras.py, lod.py
-herramientas/                generar_texturas.py, aplicar_lod.py
+herramientas/                generar_texturas.py, aplicar_lod.py, render_video.py, montar_video.py
 recursos/                    texturas propias, PBR CC0 y tipografías libres (ver CREDITOS.md)
 ```
 

@@ -209,6 +209,7 @@ def build(shot, w, h, spp):
             for o in LL.values(): setp(o, 2.6 * ss(.62, .95, q))
             drops.set(t, f)
         if shot == 's3':
+            setp(LL['la'], 2.6)
             root.rotation_euler[2] = math.radians(mix(-26, 0, ss(0, 1, f / 126)))
             # travelling strips: highlights run along the crystal edges as we orbit
             for k, ph in (('s1', 0), ('s2', 1.6), ('s3', 3.1), ('s4', 4.7)):
@@ -226,5 +227,9 @@ def build(shot, w, h, spp):
             setp(L['top'], P0['top'] * rim); setp(L['back'], P0['back'] * mix(.0, 1.1, glow))
             for k in ('front', 'f1', 'f2'): setp(L[k], P0[k] * .8 * glow)
             for i, o in enumerate(LL.values()): setp(o, 2.6 * ss(34, 74, f))
+        # frontal views: bring the engraving's card in front of the weak fill card that would otherwise block it
+        near = {'s2': 1.0, 's3': ss(98, 112, f), 's4': ss(38, 58, f), 's5': 1.0}.get(shot, 0)
+        LL['la'].location.y = mix(-18, -14, near)
+        pw = LL['la'].data.materials[0].node_tree.nodes['POWER'].outputs[0]; pw.default_value *= mix(1, .62, near)
         s.frame_set(f)
     return s, frame

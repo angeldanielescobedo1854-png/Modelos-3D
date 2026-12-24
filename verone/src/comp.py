@@ -16,8 +16,13 @@ def plate(shot, f):
     rgb = np.log1p(np.minimum(np.maximum(c[..., :3], 0), 60)); rgb = cv2.resize(rgb, (W, H), interpolation=cv2.INTER_LANCZOS4)
     rgb += .45 * (rgb - cv2.GaussianBlur(rgb, (0, 0), 1.3)); rgb = np.maximum(np.expm1(rgb), 0)
     a = np.clip(cv2.resize(c[..., 3], (W, H), interpolation=cv2.INTER_LINEAR), 0, 1)
+    q = f'{WD}/lab/{shot}_{f:04d}.exr'                       # engraving patch, traced at native 1080p, feathered over the plate
+    if os.path.exists(q):
+        L = OpenEXR.File(q).parts[0].channels['ViewLayer.Combined'].pixels[..., :3].astype(np.float32); bx = json.load(open(q + '.json')); h, w = L.shape[:2]
+        x0 = int(round(bx[0] * W)); y1 = H - int(round(bx[2] * H)); y0 = y1 - h; m = np.zeros((h, w), np.float32); e = max(4, int(w * .07)); m[e:h - e, e:w - e] = 1; m = cv2.GaussianBlur(m, (0, 0), e / 2.2)[..., None]
+        x1 = min(x0 + w, W); L, m = L[:, :x1 - x0], m[:, :x1 - x0]; rgb[y0:y1, x0:x1] = rgb[y0:y1, x0:x1] * (1 - m) + np.maximum(np.nan_to_num(L), 0) * m
     k = z.shape[0] / 720                                     # occlusion depth is softened: Z is noisy wherever the lens blurs
-    q = 1 / np.clip(z.reshape(z.shape[:2]), .05, 1e4); q = cv2.GaussianBlur(cv2.medianBlur(q, 5), (0, 0), max(2.2 * k, .6))
+    q = 1 / np.clip(z.reshape(z.shape[:2]), .05, 1e4); q = cv2.GaussianBlur(cv2.medianBlur(q, 5), (0, 0), max((9 if shot == 's2' else 2.2) * k, .6))
     return np.dstack([rgb, a]), cv2.resize(1 / q, (W, H), interpolation=cv2.INTER_LINEAR)
 
 def behind(shot, f, z, m=1.3, w=2.5):
@@ -54,8 +59,8 @@ def shafts(src, cx, cy, L=.55, n=26):
     return cv2.resize(cv2.GaussianBlur(o / wsum, (0, 0), 9), (W, H))
 
 def bloom(img):
-    q = cv2.resize(img, (W // 2, H // 2), interpolation=cv2.INTER_AREA); b = np.maximum(q - .55, 0); b = b / (1 + b * .10); o = np.zeros_like(q)
-    for s, w in ((3, .30), (9, .20), (26, .13), (70, .085)): o += w * cv2.GaussianBlur(b, (0, 0), s)
+    q = cv2.resize(img, (W // 2, H // 2), interpolation=cv2.INTER_AREA); b = np.maximum(q - .85, 0); b = b / (1 + b * .10); o = np.zeros_like(q)
+    for s, w in ((3, .13), (9, .10), (26, .075), (70, .055)): o += w * cv2.GaussianBlur(b, (0, 0), s)
     st = np.maximum(q - 2.2, 0); st = np.minimum(st, 8); st = cv2.GaussianBlur(cv2.blur(st, (121, 1)), (0, 0), sigmaX=22, sigmaY=.8); o += .10 * st * np.array([1, .72, .42], np.float32)   # anamorphic glint
     return cv2.resize(o, (W, H), interpolation=cv2.INTER_LINEAR)
 
@@ -135,20 +140,20 @@ def frame(gf):
         img *= 1 + 1.6 * np.exp(-f / 3.0) + 2.6 * ss(118, 126, f) ** 2
     elif shot == 's4':
         P, z = plate('s4', f); img = P[..., :3]; sm = noise2(12, t * 1.4) ** 1.3; img = img + ((1 - .85 * P[..., 3]) * sm * .06 * np.exp(-(UX / 1.6) ** 2))[..., None] * np.array([1, .36, .10], np.float32) * (1 - ss(106, 117, f))
-        dust(img, G4, 's4', f, t, z, 1 - ss(108, 118, f), 7, reflect=False)
+        dust(img, G4, 's4', f, t, z, 1 - ss(108, 118, f), 5, reflect=False)
         img += .34 * shafts(np.maximum(img - .9, 0), W / 2, H * .5) ; img *= 1 + 2.8 * np.exp(-f / 3.2) + .7 * np.exp(-np.maximum(f - 74, 0) / 4) * (f >= 74)
     else:
         P, z = plate('s5', f); img = P[..., :3]; rim = ss(4, 34, f); gl = ss(22, 74, f)
         fl = 1 - .90 * np.clip((UY - .27) / .24, 0, 1); img = img * fl[..., None]                        # let the reflection fall away under the name
         sm = noise2(15, t + 9); r = np.sqrt((UX / .62) ** 2 + ((UY + .34) / .78) ** 2); halo = np.exp(-r ** 2 * 1.5) * (.55 + .45 * sm)
-        img = img + (behind('s5', f, z) * halo * (.060 * rim + .085 * gl) * np.clip(1 - (UY - .20) / .16, 0, 1))[..., None] * np.array([1, .37, .11], np.float32)
-        ang = np.arctan2(UY + .30, UX); ray = (.5 + .5 * np.sin(ang * 13 + t * .25)) * (.5 + .5 * np.sin(ang * 7 - t * .18 + 1)); img += (behind('s5', f, z) * ray * np.exp(-r * 1.9) * .055 * gl * (UY < .28))[..., None] * np.array([1, .45, .16], np.float32)
+        img = img + (behind('s5', f, z) * halo * (.022 * rim + .040 * gl) * np.clip(1 - (UY - .20) / .16, 0, 1))[..., None] * np.array([1, .37, .11], np.float32)
+        ang = np.arctan2(UY + .30, UX); ray = (.5 + .5 * np.sin(ang * 13 + t * .25)) * (.5 + .5 * np.sin(ang * 7 - t * .18 + 1)); img += (behind('s5', f, z) * ray * np.exp(-r * 1.9) * .035 * gl * (UY < .28))[..., None] * np.array([1, .45, .16], np.float32)
         dust(img, G5, 's5', f, t, z, rim, 6)
         T = title('t3', f); m = reveal(f, 34, 18, 22); k = 1 + 3.0 * np.exp(-((f - 43 - np.abs(UX) * 12) / 6) ** 2)
         if f >= 32: img = put_title(img, T, m, k[..., None], 8 * (1 - ss(34, 58, f)))
         T = title('t4', f); m = reveal(f, 66, 16, 14)
         if f >= 64: img = put_title(img, T, m, 1.25, 4 * (1 - ss(66, 84, f)))
-        img += .22 * shafts(np.maximum(img * (UY < .3)[..., None] - .7, 0), W / 2, H * .34); fade = 1 - ss(114, 126, f); vig = .30
+        img += .13 * shafts(np.maximum(img * (UY < .3)[..., None] - .7, 0), W / 2, H * .34); fade = 1 - ss(114, 126, f); vig = .30
     return grade(img, gf, fade, vig)
 
 if __name__ == '__main__':

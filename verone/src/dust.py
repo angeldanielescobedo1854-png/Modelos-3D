@@ -41,6 +41,7 @@ def render(img, so, cam3, Pa, Pb, size, rgb, depth=None, near=.12, unit=.10):
     e = rgb * (np.maximum(sz, .6)[:, None] ** 2 * 3.14159) * fade[:, None]
     ok &= (e.sum(1) > 1e-4)
     if not ok.any(): return
+    if depth is not None: depth = np.ascontiguousarray(depth, np.float32)
     f = lambda a: np.ascontiguousarray(a[ok], np.float32)
     p = lambda a: a.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
     A = [f(v) for v in ((xa + xb) / 2, (ya + yb) / 2, (xb - xa) / 2, (yb - ya) / 2, z, coc, sz, e)]

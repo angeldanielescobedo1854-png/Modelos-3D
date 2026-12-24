@@ -70,9 +70,19 @@ def tonemap(x):
     pc = f(x * .78); m = x.max(2, keepdims=True) + 1e-6; hp = x / m * f(m * .78); hp += (1 - hp) * np.clip((m - 2.5) / 14, 0, .8) * np.array([1, .86, .62], np.float32) * .6
     return np.clip(.55 * pc + .45 * hp, 0, 1)
 
-def grade(img, f, fade=1.0, vig=.42, lift=0):
-    img = img + bloom(img); r2 = (UX * .62) ** 2 + (UY * .8) ** 2; img = img * (1 - vig * np.clip(r2, 0, 1.4) ** 1.2)[..., None] * fade
-    y = tonemap(img * 1.32); y = y ** (1 / 2.2)
+def to_gold(img, w, amt=.20):
+    """multi-bounce gold drifts to flame orange; pull it back to metal yellow. Deep reds (petals, wine) are left alone."""
+    r = img[..., 0] + 1e-5; k = ss(.24, .40, img[..., 1] / r).astype(np.float32) * w; o = img.copy(); o[..., 1] += amt * r * k * (1 - img[..., 1] / r).clip(0, 1); o[..., 2] += .075 * r * k
+    return o
+
+def density(img, amt=.34):
+    """print-film density: saturated ambers get darker, not brighter -- keeps the crystal smoked"""
+    mx = img.max(2) + 1e-5; s = 1 - img.min(2) / mx; q = img[..., 1] / (img[..., 0] + 1e-5); w = s ** 2 * ss(.12, .28, q) * (1 - ss(.50, .62, q)) * (1 - ss(1.2, 4, mx)); return img * (1 - amt * w.astype(np.float32))[..., None]
+
+def grade(img, f, fade=1.0, vig=.42, lift=0, bl=1.0):
+    if f >= 116: img = density(img)
+    img = img + bl * bloom(img); r2 = (UX * .62) ** 2 + (UY * .8) ** 2; img = img * (1 - vig * np.clip(r2, 0, 1.4) ** 1.2)[..., None] * fade
+    y = tonemap(img * 1.24); y = y ** (1 / 2.2)
     L = y @ np.array([.21, .72, .07], np.float32); sh = np.clip(1 - L * 3.2, 0, 1)[..., None] ** 2; y = y + sh * np.array([.012, .0015, .006], np.float32) * fade          # wine in the toe
     rg = np.random.default_rng(f); g = cv2.GaussianBlur(rg.normal(0, 1, (H, W)).astype(np.float32), (0, 0), .75) * 1.9; y = y + (g * (.0055 + .010 * L * (1 - L) * 2))[..., None] * min(1, fade * 2)
     y += rg.uniform(-.5, .5, (H, W, 1)).astype(np.float32) / 255
@@ -115,7 +125,7 @@ def shatter(img, f, f0):
     img += buf
 
 def frame(gf):
-    shot = [k for k, (a, b) in CUTS.items() if a <= gf < b][0]; f = gf - CUTS[shot][0]; t = f / FPS; img = np.zeros((H, W, 3), np.float32); fade = 1.0; vig = .42
+    shot = [k for k, (a, b) in CUTS.items() if a <= gf < b][0]; f = gf - CUTS[shot][0]; t = f / FPS; img = np.zeros((H, W, 3), np.float32); fade = 1.0; vig = .42; bl = 1.0
     if shot == 's1':
         # one spark; then the field ignites outward from it
         lit = ss(0, 1, (f - G1.birth) / 16) * (1 + 3.5 * np.exp(-((f - G1.birth - 9) / 5) ** 2)); sm = noise2(5, t) ** 2 * np.exp(-(UX ** 2 + (UY * 1.5) ** 2) * .9)
@@ -123,25 +133,27 @@ def frame(gf):
         dust(img, G1, 's1', f, t, None, 1 - .55 * ss(34, 52, f) * (1 - ss(94, 106, f)), 9, lit)
         p = ss(3, 20, f) * (1 - ss(60, 88, f)); r = np.hypot(UX, UY); pul = 1 + .18 * np.sin(t * 5); s = .0045 + .006 * ss(20, 80, f)
         img += (p * pul * (9 * np.exp(-(r / s) ** 2) + .22 * np.exp(-r / .045) + .045 * np.exp(-r / .22) + .5 * np.exp(-np.abs(UY) / .0022) * np.exp(-np.abs(UX) / .16)))[..., None] * np.array([1, .62, .24], np.float32)
-        T = title('t1', f); o = 96; m = reveal(f, 36, 17, 15) * (1 - ss(0, 1, (f - o - np.abs(UX) * 5) / 7)).astype(np.float32); fl = 1 + 2.4 * np.exp(-((f - 48 - np.abs(UX) * 8) / 6) ** 2)
+        T = title('t1', f); o = 96; T = T * np.array([1.3, 1.3, 1.3, 1], np.float32) if T is not None else T; m = reveal(f, 36, 17, 15) * (1 - ss(0, 1, (f - o - np.abs(UX) * 5) / 7)).astype(np.float32); fl = 1 + 2.4 * np.exp(-((f - 48 - np.abs(UX) * 8) / 6) ** 2)
         if f >= 34: img = put_title(img, T, m, fl[..., None], 7 * (1 - ss(36, 58, f)))
         if f >= o: shatter(img, f, o)
     elif shot == 's2':
         P, z = plate('s2', f); img = P[..., :3]; gl = ss(48, 92, f); sm = noise2(7, t) ** 1.6; hz = np.exp(-((UX / .75) ** 2 + ((UY - .05) / .85) ** 2))
         img = img + (behind('s2', f, z) * sm * hz * .10 * (.25 + gl))[..., None] * np.array([1, .34, .09], np.float32)
-        dust(img, G2b, 's2', f, t, z, ss(30, 80, f), 7, reflect=True); dust(img, G2, 's2', f, t + 1, z, 1 - .72 * ss(62, 92, f), 6.0, None, .16)
+        z = z + 60 * ss(31, 36, f) * (1 - ss(52, 58, f))
+        dust(img, G2b, 's2', f, t, z, ss(30, 80, f), 7, reflect=True); ins = ss(33, 41, f) * (1 - ss(50, 57, f)); img = img * (1 - ins * .62 * ss(.12, 1.25, np.hypot(UX * .8, UY + .1)))[..., None] * (1 - .25 * ins);
+        dust(img, G2, 's2', f, t + 1, z, 1 - .72 * ss(62, 92, f), 6.0, None, .16)
         img += .30 * shafts(np.maximum(img - .5, 0), W / 2, H * .55) * (.3 + gl); img *= 1 + 2.2 * np.exp(-f / 3.0)
     elif shot == 's3':
         P, z = plate('s3', f); img = P[..., :3]; c = np.array(CAM['s3'][f][1]['M']); sm = noise2(9, t + 4) ** 1.7; hz = np.exp(-((UX / 1.0) ** 2 + ((UY + .05) / .8) ** 2))
         floor = np.clip((UY - .62) / .3, 0, 1); img = img + (behind('s3', f, z) * sm * hz * .085)[..., None] * np.array([1, .30, .09], np.float32)
         T = title('t2', f); m = reveal(f, 62, 16, 20) * (1 - ss(120, 126, f)); fl = 1 + 2.2 * np.exp(-((f - 70 - np.abs(UX) * 11) / 6) ** 2)
         if f >= 60: img = put_title(img, T, m, fl[..., None], 7 * (1 - ss(62, 84, f)))
-        dust(img, G3, 's3', f, t, z, 1, 6.5, reflect=True); img += .15 * shafts(np.maximum(img - .7, 0), W / 2, H * .45)
+        dust(img, G3, 's3', f, t, z, 1, 4.2, reflect=True); img += .15 * shafts(np.maximum(img - .7, 0), W / 2, H * .45)
         img *= 1 + 1.6 * np.exp(-f / 3.0) + 2.6 * ss(118, 126, f) ** 2
     elif shot == 's4':
-        P, z = plate('s4', f); img = P[..., :3]; sm = noise2(12, t * 1.4) ** 1.3; img = img + ((1 - .85 * P[..., 3]) * sm * .06 * np.exp(-(UX / 1.6) ** 2))[..., None] * np.array([1, .36, .10], np.float32) * (1 - ss(106, 117, f))
+        P, z = plate('s4', f); img = P[..., :3]; bg = behind('s4', f, z, .9, 1.6); img = to_gold(img, .25 + .75 * bg) * (1 - .22 * bg)[..., None]; sm = noise2(12, t * 1.4) ** 1.3; img = img + ((1 - .85 * P[..., 3]) * sm * .022 * np.exp(-(UX / 1.6) ** 2))[..., None] * np.array([1, .36, .10], np.float32) * (1 - ss(106, 117, f))
         dust(img, G4, 's4', f, t, z, 1 - ss(108, 118, f), 5, reflect=False)
-        img += .34 * shafts(np.maximum(img - .9, 0), W / 2, H * .5) ; img *= 1 + 2.8 * np.exp(-f / 3.2) + .7 * np.exp(-np.maximum(f - 74, 0) / 4) * (f >= 74)
+        img += .05 * shafts(np.maximum(img - 1.2, 0), W / 2, H * .5); bl = .55; img *= 1 + 1.7 * np.exp(-f / 3.2) + .7 * np.exp(-np.maximum(f - 74, 0) / 4) * (f >= 74)
     else:
         P, z = plate('s5', f); img = P[..., :3]; rim = ss(4, 34, f); gl = ss(22, 74, f)
         fl = 1 - .90 * np.clip((UY - .27) / .24, 0, 1); img = img * fl[..., None]                        # let the reflection fall away under the name
@@ -154,7 +166,7 @@ def frame(gf):
         T = title('t4', f); m = reveal(f, 66, 16, 14)
         if f >= 64: img = put_title(img, T, m, 1.25, 4 * (1 - ss(66, 84, f)))
         img += .13 * shafts(np.maximum(img * (UY < .3)[..., None] - .7, 0), W / 2, H * .34); fade = 1 - ss(114, 126, f); vig = .30
-    return grade(img, gf, fade, vig)
+    return grade(img, gf, fade, vig, 0, bl)
 
 if __name__ == '__main__':
     for g in range(A, B, ST):

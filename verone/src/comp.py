@@ -137,7 +137,11 @@ def frame(gf):
         if f >= 34: img = put_title(img, T, m, fl[..., None], 7 * (1 - ss(36, 58, f)))
         if f >= o: shatter(img, f, o)
     elif shot == 's2':
-        P, z = plate('s2', f); img = P[..., :3]; gl = ss(48, 92, f); sm = noise2(7, t) ** 1.6; hz = np.exp(-((UX / .75) ** 2 + ((UY - .05) / .85) ** 2))
+        P, z = plate('s2', f)
+        if 53 < f < 63:                                                     # the amber film slides off the lens as we leave the drop
+            Q, _ = plate('s2', 53); w = float(ss(52.5, 63, f)); k = 1 + .05 * (f - 53); M = np.float32([[k, 0, (1 - k) * W / 2], [0, k, (1 - k) * H * .4]])
+            film = cv2.GaussianBlur(cv2.warpAffine(Q[..., :3], M, (W, H), borderMode=cv2.BORDER_REPLICATE), (0, 0), 12); P[..., :3] = P[..., :3] * w + film * (1 - w) * (1 - .35 * w)
+        img = P[..., :3]; gl = ss(48, 92, f); sm = noise2(7, t) ** 1.6; hz = np.exp(-((UX / .75) ** 2 + ((UY - .05) / .85) ** 2))
         img = img + (behind('s2', f, z) * sm * hz * .10 * (.25 + gl))[..., None] * np.array([1, .34, .09], np.float32)
         z = z + 60 * ss(31, 36, f) * (1 - ss(52, 58, f))
         dust(img, G2b, 's2', f, t, z, ss(30, 80, f), 7, reflect=True); ins = ss(33, 41, f) * (1 - ss(50, 57, f)); img = img * (1 - ins * .62 * ss(.12, 1.25, np.hypot(UX * .8, UY + .1)))[..., None] * (1 - .25 * ins);
